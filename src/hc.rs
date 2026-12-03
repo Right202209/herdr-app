@@ -520,7 +520,12 @@ impl Core {
     /// Starts a program in a new core terminal and returns its address (`tN`).
     /// Starts a terminal, here or on another machine (`on`: its name in `hc machine ls`).
     pub fn run(&self, argv: Vec<String>, cwd: Option<String>, labels: Value, on: Option<&str>, size: Option<(u16, u16)>, display: Value) -> Result<String> {
-        let env = json!({"TERM": "xterm-256color", "COLORTERM": "truecolor", "TERM_PROGRAM": "herdr"});
+        let env = json!({
+            "TERM": "xterm-256color",
+            "COLORTERM": "truecolor",
+            "TERM_PROGRAM": "herdr",
+            "HERDR_ENV": "1",
+        });
         let mut params = json!({"argv": argv, "cwd": cwd, "env": env, "labels": labels, "on": on, "keep": true, "display": display});
         // Released cores ignore unknown parameters, including when forwarding to another machine.
         if let Some((cols, rows)) = size {
@@ -810,6 +815,7 @@ mod tests {
             let frame = frames.recv().unwrap();
             let request: Value = serde_json::from_slice(&frame[HEADER..]).unwrap();
             assert_eq!(request["method"], "terminal.run");
+            assert_eq!(request["params"]["env"]["HERDR_ENV"], "1");
             assert_eq!(request["params"]["size"], json!({"cols": 80, "rows": 24}));
             assert_eq!(request["params"]["display"], expected);
             routes.lock().unwrap().replies.remove(&request["id"].as_u64().unwrap()).unwrap()
